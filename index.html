@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>فرسان الضاد</title>
+    <style>
+        /* --- التصميم العام --- */
+        :root {
+            --text-color: #202124;
+            --accent-blue: #4285F4;
+            --accent-red: #EA4335;
+            --accent-yellow: #FBBC05;
+            --accent-green: #34A853;
+            --accent-purple: #8e44ad;
+        }
+
+        * { 
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-color);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh;
+            height: 100dvh; 
+            overflow: hidden; 
+            user-select: none;
+            background-color: #f8f9fa;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,93%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,90%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,90%,1) 0, transparent 50%);
+            background-size: 200% 200%;
+            animation: gradientMove 15s ease infinite;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        /* السماح بالتفاعل مع العناصر القابلة للنقر */
+        input, button, .level-btn, .select-card, .card { pointer-events: auto !important; }
+        input[type="text"] { user-select: text !important; -webkit-user-select: text !important; cursor: text !important; }
+
+        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .shake-effect { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        .red-flash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(234, 67, 53, 0.3); z-index: 900; pointer-events: none; animation: flashFade 0.3s forwards; }
+        @keyframes flashFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+        .error-float { position: absolute; font-size: 3vh; font-weight: bold; color: var(--accent-red); pointer-events: none; z-index: 1000; text-shadow: 0 2px 5px rgba(0,0,0,0.2); animation: floatUp 1s forwards; }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-50px) scale(1.2); opacity: 0; } }
+
+        /* --- الشريط العلوي (تم تحسينه للأسماء الطويلة) --- */
+        .top-bar {
+            position: absolute;
+            top: 10px; 
+            width: 95%; 
+            max-width: 1000px;
+            display: flex; justify-content: center; align-items: center;
+            padding: 8px 10px; 
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08), 0 3px 0 rgba(0,0,0,0.05);
+            border: 2px solid #f0f0f0;
+            z-index: 100;
+            transition: 0.3s;
+            flex-direction: column; 
+            gap: 5px; 
+        }
+
+        .header-row-top {
+            display: flex; width: 100%; justify-content: space-between; align-items: center;
+        }
+
+        .stat-group { display: flex; gap: 8px; align-items: center; width: 100%; justify-content: center; flex-wrap: nowrap; }
+        
+        .stat-pill {
+            display: flex;
+            align-items: center; gap: 5px;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-weight: 900; font-size: 1.8vh;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+            transition: 0.3s;
+            white-space: nowrap;
+        }
+        
+        /* تعديل خاص لخانة الاسم */
+        .stat-pill.user { 
+            background: #e8f0fe; 
+            color: #1967d2; 
+            border: 2px solid #d2e3fc; 
+            max-width: 100px; /* حد أقصى للعرض */
+            overflow: hidden; /* إخفاء الزائد */
+            text-overflow: ellipsis; /* إضافة ثلاث نقاط (...) */
+            display: inline-block; /* لضمان عمل الـ overflow */
+            text-align: center;
+            vertical-align: middle;
+            line-height: 1.5;
+        }
+
+        .stat-pill.score { background: #fef7e0; color: #f9ab00; border: 2px solid #fce8b2; }
+        .stat-pill.timer { background: #fce8e6; color: #c5221f; border: 2px solid #fad2cf; min-width: 60px; justify-content: center; }
+        
+        .nav-text-btn {
+            background: white;
+            border: 1px solid #e0e0e0; border-radius: 12px;
+            padding: 5px 12px; font-size: 1.6vh; cursor: pointer; font-weight: bold;
+            color: #5f6368;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.05); 
+            transition: 0.3s; z-index: 200;
+            display: flex; align-items: center; gap: 3px;
+        }
+        .nav-text-btn:hover { background: #f8f9fa; color: var(--accent-blue); transform: translateY(-2px); }
+
+        /* الشاشات */
+        .screen { 
+            display: none; width: 100%; height: 100%; 
+            flex-direction: column; align-items: center; justify-content: center; 
+            animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1); 
+            position: absolute; top: 0; left: 0; 
+            padding-top: 60px; 
+            padding-bottom: 50px; 
+            overflow-y: auto; overflow-x: hidden; 
+        }
+        .active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1 { font-size: 5vh; margin: 1vh 0; text-align: center; background: linear-gradient(to right, #4285F4, #EA4335); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { font-size: 2.2vh; color: #5f6368; font-weight: 400; margin-bottom: 3vh; text-align: center; }
+
+        .about-container {
+            background: white;
+            padding: 30px; border-radius: 20px; width: 85vw; max-height: 70vh;
+            overflow-y: auto; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .about-content { text-align: right; margin: 20px 0; font-size: 1em; line-height: 1.6; color: #5f6368; }
+        
+        .welcome-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 4vh 4vw; border-radius: 40px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,1);
+            text-align: center;
+            display: flex;
+            flex-direction: column; align-items: center;
+            width: 85vw;
+            max-width: 600px;
+        }
+        
+        .welcome-icon {
+            font-size: 10vh;
+            margin-bottom: 1vh;
+            filter: drop-shadow(0 10px 20px rgba(66, 133, 244, 0.2));
+            animation: pulseIcon 3s infinite ease-in-out;
+        }
+        @keyframes pulseIcon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        .features-row {
+            display: flex;
+            flex-wrap: wrap; justify-content: center; gap: 10px; color: #5f6368; font-weight: bold; font-size: 1.6vh; margin: 1vh 0 3vh 0;
+            background: #f1f3f4;
+            padding: 10px; border-radius: 20px;
+        }
+
+        .btn-large { padding: 1.5vh 8vw; font-size: 2.2vh; border-radius: 60px; min-width: 200px; margin-bottom: 15px; }
+
+        .big-container { 
+            background: linear-gradient(to bottom, #fdfbfb, #f0f4f8);
+            padding: 2vh;
+            border-radius: 30px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1); 
+            width: 90vw; text-align: center; 
+            border: 3px solid white;
+            position: relative;
+            max-width: 600px; 
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .inputs-container { display: flex; flex-direction: column; gap: 1.5vh; width: 100%; align-items: center; margin: 2vh 0; }
+        .input-wrapper { width: 90%; display: flex; flex-direction: column; align-items: center; }
+        
+        input[type="text"] { 
+            padding: 1.5vh;
+            border-radius: 12px; border: 2px solid #e0e0e0; 
+            background: white; color: #202124; width: 100%; font-size: 2vh; 
+            text-align: center; outline: none; transition: 0.3s;
+        }
+
+        .main-btn { background: var(--accent-blue); color: white; padding: 1.5vh 6vw; border: none; border-radius: 50px; font-size: 2.2vh; cursor: pointer; box-shadow: 0 10px 25px rgba(66, 133, 244, 0.3); transition: 0.3s; font-weight: 600; }
+        .main-btn:active { transform: scale(0.95); }
+        .btn-info { background: #fff; color: var(--accent-blue); border: 2px solid var(--accent-blue); box-shadow: none; }
+        
+        .options-grid { display: flex; gap: 10px; justify-content: center; margin: 2vh 0; width: 100%; flex-wrap: wrap; }
+
+        .select-card { background: #EFEFEF; border: 2px solid #ced4da; border-radius: 16px; width: 28vw; max-width: 100px; padding: 1.5vh; cursor: pointer; text-align: center; }
+        .select-card.selected { background: #d1e3ff; border-color: var(--accent-blue); transform: translateY(-3px); }
+        .select-card div { font-size: 4vh; margin-bottom: 0.5vh; }
+        .select-card h3 { margin: 0; font-size: 1.5vh; color: #202124; }
+
+        /* --- تصميم المستويات --- */
+        .levels-grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 8px;
+            width: 100%; 
+            margin: 1vh 0; 
+        }
+
+        @media (min-width: 600px) {
+            .levels-grid { grid-template-columns: repeat(5, 1fr); gap: 15px; }
+        }
+
+        .level-btn { 
+            background: white;
+            border-radius: 12px;
+            padding: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 2.5vh;
+            color: #5f6368; 
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            border: none;
+            border-bottom: 4px solid #ddd;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            height: auto;
+            min-height: 70px;
+        }
+
+        @media (max-height: 700px) {
+            .level-btn { min-height: 60px; font-size: 2.2vh; }
+            .levels-grid { gap: 6px; }
+        }
+
+        .level-btn small {
+            font-size: 1.3vh;
+            margin-top: 2px;
+            opacity: 0.8;
+            font-weight: normal;
+        }
+
+        .level-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .level-btn:active { transform: scale(0.95); }
+
+        .level-btn:nth-child(-n+3) { border-bottom-color: var(--accent-green); }
+        .level-btn:nth-child(n+4):nth-child(-n+6) { border-bottom-color: var(--accent-yellow); }
+        .level-btn:nth-child(n+7):nth-child(-n+9) { border-bottom-color: var(--accent-red); }
+        .level-btn:nth-child(10) { border-bottom-color: var(--accent-purple); }
+
+        .level-btn.selected { 
+            background-color: #f1f3f4;
+            border-width: 4px; 
+            transform: scale(0.95);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* --- ساحة اللعب --- */
+        #screen-game { overflow: hidden !important; padding-top: 0; }
+        
+        .deck { 
+            position: absolute;
+            top: 160px;
+            bottom: 32vh; 
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap; 
+            justify-content: center; 
+            align-content: flex-start;
+            gap: 15px; 
+            padding: 10px;
+            padding-top: 10px;
+            overflow-y: auto; 
+            z-index: 50;
+        }
+        
+        .card { 
+            width: 28vw;
+            height: 55px;
+            max-width: 110px;
+            background: white; color: #3c4043; border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-weight: 800; font-size: 2.1vh;
+            cursor: grab; box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+            border: 1px solid #eee;
+            touch-action: none; 
+            z-index: 50;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+        
+        .bins-area { 
+            display: flex;
+            gap: 2vw; align-items: flex-end; justify-content: space-around;
+            width: 100%; position: absolute; 
+            bottom: 35px;
+            height: 25vh; padding-bottom: 10px;
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(5px);
+            border-top: 1px solid rgba(0,0,0,0.05);
+            z-index: 60;
+        }
+        
+        .bin { 
+            width: 30vw; height: 18vh; 
+            position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            animation: floatBin 3.5s ease-in-out infinite;
+        }
+
+        @keyframes floatBin {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .bin:nth-child(1) { animation-delay: 0s; }
+        .bin:nth-child(2) { animation-delay: 0.5s; }
+        .bin:nth-child(3) { animation-delay: 1s; }
+
+        .bin-body { width: 100%; height: 85%; border-radius: 0 0 15px 15px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+        .bin-rim { position: absolute; top: -10px; width: 100%; height: 20px; background: rgba(0,0,0,0.1); border-radius: 10px 10px 0 0; z-index: 0; }
+        .bin-icon-fixed { position: absolute; top: -30px; width: 50px; height: 50px; background: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 3vh; box-shadow: 0 4px 8px rgba(0,0,0,0.1); z-index: 2; border: 3px solid white; }
+        
+        #bin-past .bin-body { background: linear-gradient(to bottom, #ff9f43, #e67e22); }
+        #bin-past .bin-rim { background: #d35400; }
+        #bin-past .bin-icon-fixed { color: #d35400; }
+        #bin-present .bin-body { background: linear-gradient(to bottom, #2ecc71, #27ae60); }
+        #bin-present .bin-rim { background: #218c74; }
+        #bin-present .bin-icon-fixed { color: #27ae60; }
+        #bin-imperative .bin-body { background: linear-gradient(to bottom, #3498db, #2980b9); }
+        #bin-imperative .bin-rim { background: #227093; }
+        #bin-imperative .bin-icon-fixed { color: #2980b9; }
+        .bin-body span { color: white; font-size: 2vh; font-weight: 900; }
+        
+        .bin.drag-over { 
+            transform: scale(1.1);
+            filter: brightness(1.1);
+            animation: none;
+            z-index: 70;
+        }
+
+        .overlay-screen { 
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); 
+            z-index: 2000; display: none;
+            flex-direction: column; justify-content: center; align-items: center; 
+            padding: 20px; overflow-y: auto;
+        }
+
+        #combo-msg { position: absolute; top: 15%; font-size: 5vh; font-weight: 900; color: var(--accent-blue); text-shadow: 0 5px 15px rgba(66, 133, 244, 0.3); display: none; z-index: 500; animation: bounceIn 0.5s; width: 100%; text-align: center; pointer-events: none; }
+        @keyframes bounceIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        /* النتائج */
+        .results-wrapper { display: flex; flex-direction: column; gap: 20px; width: 100%; align-items: center; margin-bottom: 20px; }
+        .modern-card { background: white; border-radius: 25px; padding: 20px; width: 90%; max-width: 350px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; border: 1px solid #f0f0f0; }
+        .modern-card.winner { border: 3px solid var(--accent-yellow); transform: scale(1.02); }
+        .rank-badge { background: #34A853; color: white; padding: 5px 20px; border-radius: 15px; font-weight: bold; display: inline-block; margin-bottom: 10px; font-size: 1.6vh; }
+        .circular-progress { width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(#34A853 0% 0%, #f1f3f4 0% 100%); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto; position: relative; }
+        .circular-progress::before { content: ""; position: absolute; width: 65px; height: 65px; background: white; border-radius: 50%; }
+        .percentage-text { position: relative; font-size: 2.5vh; font-weight: bold; color: #34A853; z-index: 2; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+        .stat-box { background: #f8f9fa; border-radius: 10px; padding: 8px; }
+
+        /* --- تصميم الفوتر الجديد (احترافي) --- */
+        .site-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #f8f9fa; 
+            border-top: 1px solid #e0e0e0;
+            padding: 8px 0;
+            text-align: center;
+            color: #5f6368;
+            font-size: 1.2vh;
+            font-weight: bold;
+            z-index: 3000; 
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.02);
+        }
+
+        /* --- تحسينات إضافية للجوال الصغير جداً --- */
+        @media (max-height: 600px) {
+            .bins-area { height: 20vh; bottom: 35px; } 
+            .bin { height: 16vh; }
+            .deck { top: 120px; bottom: 25vh; } 
+            .card { height: 45px; font-size: 1.8vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="combo-msg">⚡ x3 COMBO</div>
+
+    <div class="top-bar" id="game-header" style="display:none;">
+        <div class="header-row-top">
+            <button class="nav-text-btn" onclick="goToScreen('screen-welcome')">🏠 خروج</button>
+            <button class="nav-text-btn" onclick="goToScreen('screen-settings')">⚙️ إعدادات</button>
+        </div>
+        
+        <div class="stat-group">
+            <div class="stat-pill user"><span>👤</span> <span id="ui-name">--</span></div>
+            <div class="stat-pill score"><span>⭐️</span> <span id="ui-score">0</span></div>
+            <div class="stat-pill timer"><span>⏳</span> <span id="ui-timer">00</span></div>
+        </div>
+    </div>
+
+    <div id="screen-welcome" class="screen active">
+        <div class="welcome-container">
+            <div class="welcome-icon">🏰</div>
+            <h1>فرسان الضاد</h1>
+            <div class="features-row">
+                <span>🏆 ١٠ مستويات</span> • <span>⚔️ تحدي</span> • <span>🧠 ذكاء</span>
+            </div>
+            <p style="font-size: 2vh; line-height: 1.5; margin-bottom: 3vh;">لعبة تعليمية ملحمية! صنف الأفعال بسرعة، واهزم خصومك.</p>
+            <button class="main-btn btn-large" onclick="goToScreen('screen-levels')">ابدأ التحدي 🔥</button>
+            <button class="main-btn btn-info btn-large" onclick="goToScreen('screen-about')">عن اللعبة ℹ️</button>
+        </div>
+    </div>
+
+    <div id="screen-about" class="screen">
+        <h1 style="margin-top: 0;">عن اللعبة</h1>
+        <div class="about-container">
+            <div class="about-content">
+                <p>أهلاً بك في "فرسان الضاد"!</p>
+                <h3>🎮 طريقة اللعب:</h3>
+                <p>اسحب بطاقة الفعل وأفلتها في الصندوق الصحيح (ماضي، مضارع، أمر) قبل انتهاء الوقت.</p>
+                <h3>🎓 المستويات:</h3>
+                <ul>
+                    <li><strong>1-3:</strong> كلمات سهلة.</li>
+                    <li><strong>4-6:</strong> جمل متوسطة.</li>
+                    <li><strong>7-9:</strong> تحدي السرعة.</li>
+                    <li><strong>10:</strong> مستوى الأبطال.</li>
+                </ul>
+            </div>
+            <button class="main-btn" onclick="goToScreen('screen-welcome')">عودة للرئيسية 🏠</button>
+        </div>
+    </div>
+
+    <div id="screen-levels" class="screen">
+        <h1>مستوى التحدي</h1>
+        <div class="big-container">
+            <div class="levels-grid">
+                <div class="level-btn" onclick="selectLevel(1, this)">1<small>سهل</small></div>
+                <div class="level-btn" onclick="selectLevel(2, this)">2<small>سهل</small></div>
+                <div class="level-btn" onclick="selectLevel(3, this)">3<small>سهل</small></div>
+                <div class="level-btn" onclick="selectLevel(4, this)">4<small>متوسط</small></div>
+                <div class="level-btn" onclick="selectLevel(5, this)">5<small>متوسط</small></div>
+                <div class="level-btn" onclick="selectLevel(6, this)">6<small>متوسط</small></div>
+                <div class="level-btn" onclick="selectLevel(7, this)">7<small>صعب</small></div>
+                <div class="level-btn" onclick="selectLevel(8, this)">8<small>صعب ⚠️</small></div>
+                <div class="level-btn" onclick="selectLevel(9, this)">9<small>فخاخ 💣</small></div>
+                <div class="level-btn" onclick="selectLevel(10, this)">10<small>مستحيل 🔥</small></div>
+            </div>
+            <button class="main-btn btn-info" onclick="goToScreen('screen-welcome')" style="margin-top: 15px;">عودة</button>
+        </div>
+    </div>
+
+    <div id="screen-settings" class="screen">
+        <div class="big-container">
+            <h2>تجهيز الميدان</h2>
+            
+            <div class="options-grid">
+                <div class="select-card mode-opt selected" onclick="selectMode('single', this)"><div>👤</div><h3>فردي</h3></div>
+                <div class="select-card mode-opt" onclick="selectMode('1vs1', this)"><div>🆚</div><h3>تحدي</h3></div>
+            </div>
+            
+            <div class="inputs-container">
+                <div class="input-wrapper">
+                    <input type="text" id="p1-name" placeholder="اسم البطل الأول">
+                    <small class="error-msg" id="err-p1" style="color:red; display:none;">اكتب اسمك!</small>
+                </div>
+                <div class="input-wrapper" id="wrapper-p2" style="display:none;">
+                    <input type="text" id="p2-name" placeholder="اسم البطل الثاني">
+                    <small class="error-msg" id="err-p2" style="color:red; display:none;">اكتب الاسم!</small>
+                </div>
+            </div>
+
+            <div class="options-grid">
+                <div class="select-card time-opt" onclick="selectTime(20, this)"><div>⚡</div><h3>20ث</h3></div>
+                <div class="select-card time-opt selected" onclick="selectTime(40, this)"><div>⏳</div><h3>40ث</h3></div>
+                <div class="select-card time-opt" onclick="selectTime(60, this)"><div>🐢</div><h3>60ث</h3></div>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 15px;">
+                <button class="main-btn btn-info" onclick="goToScreen('screen-levels')">رجوع</button>
+                <button class="main-btn" onclick="initGame()">انطلاق 🚀</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="deck" id="card-deck"></div>
+        <div class="bins-area">
+            <div class="bin" id="bin-past" ondrop="drop(event, 'past')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                <div class="bin-icon-fixed">📜</div><div class="bin-rim"></div><div class="bin-body"><span>ماضي</span></div>
+            </div>
+            <div class="bin" id="bin-present" ondrop="drop(event, 'present')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                <div class="bin-icon-fixed">⚡</div><div class="bin-rim"></div><div class="bin-body"><span>مضارع</span></div>
+            </div>
+            <div class="bin" id="bin-imperative" ondrop="drop(event, 'imperative')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                <div class="bin-icon-fixed">📣</div><div class="bin-rim"></div><div class="bin-body"><span>أمر</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="turn-overlay" class="overlay-screen">
+        <div style="font-size: 8vh;">✋</div>
+        <h1>انتهى الدور!</h1>
+        <h2 style="margin-bottom: 5vh;">يستعد البطل: <span id="next-p-name" style="color:var(--accent-blue); font-weight:bold;"></span></h2>
+        <button class="main-btn" onclick="startNextTurn()">أنا جاهز ✅</button>
+    </div>
+
+    <div id="overlay-result" class="overlay-screen">
+        <h1 style="color: #EA4335;">النتائج 🏁</h1>
+        <div class="results-wrapper" id="results-wrapper"></div>
+        <h2 id="winner-text" style="color: var(--accent-yellow); font-weight:bold;"></h2>
+        <div class="action-buttons" style="display:flex; gap:10px;">
+            <button class="main-btn btn-info" onclick="goToScreen('screen-welcome')">🏠 الرئيسية</button>
+            <button class="main-btn" onclick="goToScreen('screen-settings')">🔄 مرة أخرى</button>
+        </div>
+    </div>
+
+    <div class="site-footer">
+        الحقوق محفوظة للمعلم جابر عبدلي بالتعاون مع متجر تكنوفور التقني 2025
+    </div>
+
+    <script>
+        const wordsEasy = [{t:"كَتَبَ",k:"past"},{t:"لَعِبَ",k:"past"},{t:"شَرِبَ",k:"past"},{t:"ذَهَبَ",k:"past"},{t:"أَكَلَ",k:"past"},
+                {t:"يَلْعَبُ",k:"present"},{t:"يَكْتُبُ",k:"present"},{t:"يَشْرَبُ",k:"present"},{t:"يَنَامُ",k:"present"},{t:"يَذْهَبُ",k:"present"},
+                {t:"اِجْلِسْ",k:"imperative"},{t:"اِذْهَبْ",k:"imperative"},{t:"اُكْتُبْ",k:"imperative"},{t:"اِشْرَبْ",k:"imperative"},{t:"قِفْ",k:"imperative"}
+            ];
+        const verbs = {
+            easy: wordsEasy,
+            medium: [
+                {t:"اِسْتَخْرَجَ",k:"past"},{t:"تَعَلَّمَ",k:"past"},{t:"سَافَرُوا",k:"past"},{t:"كَتَبَتْ",k:"past"},
+                {t:"يَسْتَغْفِرُ",k:"present"},{t:"تُسَافِرِينَ",k:"present"},{t:"يَتَعَاوَنُونَ",k:"present"},{t:"نَجْتَهِدُ",k:"present"},
+                {t:"اِسْتَغْفِرْ",k:"imperative"},{t:"تَعَاوَنُوا",k:"imperative"},{t:"اِجْتَهِدِي",k:"imperative"},{t:"سَاعِدْ",k:"imperative"}
+            ],
+            hard: [
+                {t:"عَدَّ",k:"past"},{t:"مَدَّ",k:"past"},{t:"وَعَى",k:"past"},{t:"رَأَى",k:"past"},
+                {t:"يَعِدُ",k:"present"},{t:"يَمُدُّ",k:"present"},{t:"يَعِي",k:"present"},{t:"يَرَى",k:"present"},
+                {t:"عِدْ",k:"imperative"},{t:"مُدَّ",k:"imperative"},{t:"عِ",k:"imperative"},{t:"رَ",k:"imperative"}
+            ]
+        };
+
+        let state = { mode: 'single', level: null, time: 40, players: [{n:'', s:0, e:0, c:0}, {n:'', s:0, e:0, c:0}], currP: 0, timer: null, currTime: 0, cardsLeft: 0, combo: 0, startTime: 0 };
+        let swapInterval;
+
+        function goToScreen(id) { 
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.overlay-screen').forEach(s => s.style.display='none'); 
+            const header = document.getElementById('game-header');
+            
+            if(id === 'screen-welcome' || id === 'screen-levels' || id === 'screen-settings') {
+                document.getElementById('p1-name').value = "";
+                document.getElementById('p2-name').value = "";
+                if(state.timer) clearInterval(state.timer);
+                if(swapInterval) clearInterval(swapInterval);
+            }
+
+            if(id === 'screen-game') { 
+                header.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            } else { 
+                header.style.display = 'none';
+                document.body.style.overflow = 'hidden'; 
+            }
+            if(id.includes('overlay')) { document.getElementById(id).style.display = 'flex'; } else { document.getElementById(id).classList.add('active'); }
+        }
+        
+        function selectLevel(l, el) { 
+            state.level = l;
+            document.querySelectorAll('.level-btn').forEach(c => c.classList.remove('selected')); 
+            el.classList.add('selected'); 
+            setTimeout(() => goToScreen('screen-settings'), 200); 
+        }
+        
+        function selectMode(m, el) { 
+            state.mode = m;
+            document.querySelectorAll('.mode-opt').forEach(c => c.classList.remove('selected')); 
+            el.classList.add('selected'); 
+            const p2Wrapper = document.getElementById('wrapper-p2');
+            if(m === 'single') {
+                p2Wrapper.style.display = 'none';
+            } else {
+                p2Wrapper.style.display = 'flex';
+            }
+        }
+        function selectTime(t, el) { state.time = t; document.querySelectorAll('.time-opt').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+
+        function initGame() {
+            let p1Input = document.getElementById('p1-name');
+            let p2Input = document.getElementById('p2-name');
+            let valid = true;
+
+            document.querySelectorAll('.error-msg').forEach(e => e.style.display='none');
+
+            if(!state.level) { alert("اختر المستوى أولاً!"); goToScreen('screen-levels'); return; }
+
+            if(!p1Input.value.trim()) {
+                document.getElementById('err-p1').style.display='block';
+                valid = false;
+            }
+
+            if(state.mode !== 'single' && !p2Input.value.trim()) {
+                document.getElementById('err-p2').style.display='block';
+                valid = false;
+            }
+
+            if(!valid) return;
+
+            state.players[0].n = p1Input.value;
+            state.players[1].n = p2Input.value || "بطل 2";
+            state.currP = 0; state.players.forEach(p => { p.s=0; p.e=0; p.c=0; });
+            startRound();
+        }
+
+        function startRound() {
+            goToScreen('screen-game');
+            state.currTime = state.time; state.combo = 0; updateUI(); generateCards();
+            state.startTime = Date.now();
+            if(state.timer) clearInterval(state.timer);
+            state.timer = setInterval(() => { state.currTime--; updateUI(); if(state.currTime <= 0) endRound(); }, 1000);
+            
+            if(swapInterval) clearInterval(swapInterval);
+            if(state.level >= 7) {
+                let speed = state.level === 10 ? 3000 : 7000;
+                swapInterval = setInterval(swapBins, speed);
+            }
+        }
+
+        function swapBins() {
+            const container = document.querySelector('.bins-area');
+            if(!container) return;
+            for (let i = container.children.length; i >= 0; i--) { container.appendChild(container.children[Math.random() * i | 0]); }
+        }
+
+        function updateUI() { let p = state.players[state.currP]; document.getElementById('ui-name').innerText = p.n; document.getElementById('ui-score').innerText = p.s; document.getElementById('ui-timer').innerText = state.currTime; }
+
+        function generateCards() {
+            const deck = document.getElementById('card-deck');
+            deck.innerHTML = "";
+            let list = [];
+            let count = 12;
+
+            if(state.level <= 3) { list = [...verbs.easy, ...verbs.easy]; count = 8; }
+            else if (state.level <= 6) { list = [...verbs.easy, ...verbs.medium]; count = 10; }
+            else { list = [...verbs.medium, ...verbs.hard]; count = 12; }
+
+            list = list.sort(() => 0.5 - Math.random()).slice(0, count);
+            state.cardsLeft = list.length;
+            state.players[state.currP].totalCards = count; 
+
+            list.forEach((w, i) => {
+                let card = document.createElement('div'); 
+                card.className = 'card'; 
+                card.innerText = w.t; 
+                card.id = 'c-'+i; 
+                card.draggable = true; 
+                card.dataset.k = w.k;
+                card.ondragstart = (e) => e.dataTransfer.setData('id', e.target.id);
+                
+                addTouchHandlers(card);
+                deck.appendChild(card);
+            });
+        }
+
+        function addTouchHandlers(card) {
+            let placeholder = null;
+
+            card.addEventListener('touchstart', function(e) {
+                e.preventDefault(); 
+                card.draggable = false;
+                let touch = e.touches[0];
+                let rect = card.getBoundingClientRect();
+                
+                placeholder = document.createElement('div');
+                placeholder.style.width = rect.width + 'px';
+                placeholder.style.height = rect.height + 'px';
+                placeholder.style.visibility = 'hidden';
+                card.parentNode.insertBefore(placeholder, card);
+
+                document.body.appendChild(card);
+
+                let shiftX = touch.clientX - rect.left;
+                let shiftY = touch.clientY - rect.top;
+                card.dataset.shiftX = shiftX;
+                card.dataset.shiftY = shiftY;
+
+                card.style.position = 'fixed';
+                card.style.zIndex = '9999'; 
+                card.style.left = (touch.clientX - shiftX) + 'px';
+                card.style.top = (touch.clientY - shiftY) + 'px';
+                card.style.width = rect.width + 'px'; 
+                card.style.transform = 'scale(1.1)';
+                
+            }, {passive: false});
+
+            card.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+                let touch = e.touches[0];
+                let shiftX = parseFloat(card.dataset.shiftX);
+                let shiftY = parseFloat(card.dataset.shiftY);
+                
+                card.style.left = (touch.clientX - shiftX) + 'px';
+                card.style.top = (touch.clientY - shiftY) + 'px';
+            }, {passive: false});
+
+            card.addEventListener('touchend', function(e) {
+                let rect = card.getBoundingClientRect();
+                let centerX = rect.left + rect.width / 2;
+                let centerY = rect.top + rect.height / 2;
+
+                let bins = ['past', 'present', 'imperative'];
+                let dropped = false;
+
+                bins.forEach(type => {
+                    let bin = document.getElementById('bin-' + type);
+                    let bRect = bin.getBoundingClientRect();
+                    
+                    if (centerX >= bRect.left && centerX <= bRect.right &&
+                        centerY >= bRect.top && centerY <= bRect.bottom) {
+                        
+                        let mockEvent = {
+                            preventDefault: () => {},
+                            currentTarget: bin,
+                            dataTransfer: { getData: () => card.id }
+                        };
+                        drop(mockEvent, type);
+                        dropped = true;
+                    }
+                });
+
+                if (dropped) {
+                    if(placeholder && placeholder.parentNode) placeholder.remove();
+                } else {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.transform = 'scale(1)';
+                    card.style.position = '';
+                    card.style.zIndex = '';
+                    card.style.left = '';
+                    card.style.top = '';
+                    card.style.width = ''; 
+                    card.style.transform = '';
+                    card.style.transition = '';
+
+                    if (placeholder && placeholder.parentNode) {
+                        placeholder.parentNode.insertBefore(card, placeholder);
+                        placeholder.remove();
+                    } else {
+                        document.getElementById('card-deck').appendChild(card);
+                    }
+                    card.draggable = true;
+                }
+            });
+        }
+
+        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+        function leaveDrop(e) { e.currentTarget.classList.remove('drag-over'); }
+        
+        function drop(e, binType) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            let cId = e.dataTransfer.getData('id'); let card = document.getElementById(cId); if(!card) return;
+            let p = state.players[state.currP];
+            let isCorrect = (card.dataset.k === binType);
+            
+            if(isCorrect) {
+                state.combo++;
+                p.c++; let bonus = state.combo > 2 ? 10 : 0; p.s += (10 + bonus);
+                if(state.combo > 2) { let msg = document.getElementById('combo-msg'); msg.innerText = `⚡ x${state.combo}`; msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 1200); }
+                card.style.transform = "scale(0)";
+                setTimeout(() => card.remove(), 200);
+            } else {
+                state.combo = 0;
+                p.e++; p.s = Math.max(0, p.s - 5); 
+                card.classList.add('destroyed'); 
+                
+                document.body.classList.remove('shake-effect');
+                void document.body.offsetWidth;
+                document.body.classList.add('shake-effect');
+                
+                setTimeout(() => document.body.classList.remove('shake-effect'), 500);
+                let flash = document.createElement('div'); flash.className = 'red-flash';
+                document.body.appendChild(flash); setTimeout(() => flash.remove(), 300);
+                setTimeout(() => card.remove(), 500);
+            }
+            state.cardsLeft--;
+            updateUI(); if(state.cardsLeft === 0) endRound();
+        }
+
+        function endRound() {
+            clearInterval(state.timer);
+            clearInterval(swapInterval);
+            let timeSpent = Math.max(1, (Date.now() - state.startTime) / 1000);
+            state.players[state.currP].timeSpent = timeSpent;
+            if(state.mode !== 'single' && state.currP === 0) {
+                document.getElementById('next-p-name').innerText = state.players[1].n;
+                goToScreen('turn-overlay'); 
+            } else { showResults(); }
+        }
+
+        function startNextTurn() { state.currP = 1; document.getElementById('turn-overlay').style.display = 'none'; startRound(); }
+
+        function showResults() {
+            goToScreen('overlay-result');
+            document.getElementById('p1-name').value = "";
+            document.getElementById('p2-name').value = "";
+            
+            let wrap = document.getElementById('results-wrapper'); wrap.innerHTML = "";
+            let p1 = state.players[0]; let p2 = state.players[1]; let winnerIdx = -1;
+            if(state.mode !== 'single') { if(p1.s > p2.s) winnerIdx = 0; else if(p2.s > p1.s) winnerIdx = 1; }
+            
+            const createCard = (p, idx) => {
+                let total = p.totalCards || (p.c + p.e);
+                let percent = total === 0 ? 0 : Math.round((p.c / total) * 100);
+                let rank = "مبتدئ";
+                if(percent >= 90) rank = "أسطورة";
+                else if(percent >= 75) rank = "فارس";
+                else if(percent >= 50) rank = "طموح";
+
+                return `
+                <div class="modern-card ${idx === winnerIdx ? 'winner' : ''}">
+                    <div class="rank-badge">${rank}</div>
+                    <div style="font-size: 2.2vh; font-weight:bold; margin-bottom:10px;">${p.n}</div>
+                    
+                    <div class="circular-progress" style="background: conic-gradient(#34A853 ${percent * 3.6}deg, #f1f3f4 0deg);">
+                        <span class="percentage-text">${percent}%</span>
+                    </div>
+
+                    <div style="font-size: 3vh; font-weight:900; color:#7b5c87; margin-bottom:15px;">${p.s} نقطة</div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div style="font-weight:bold;">${p.c}</div>
+                            <div style="font-size:1.2vh; color:#666;">✅ صح</div>
+                        </div>
+                        <div class="stat-box">
+                            <div style="font-weight:bold;">${p.e}</div>
+                            <div style="font-size:1.2vh; color:#666;">❌ خطأ</div>
+                        </div>
+                    </div>
+                </div>`;
+            };
+            
+            wrap.innerHTML += createCard(p1, 0); if(state.mode !== 'single') { wrap.innerHTML += createCard(p2, 1); }
+            document.getElementById('winner-text').innerText = (winnerIdx !== -1) ? `🏆 الفائز: ${state.players[winnerIdx].n}` : (state.mode !== 'single' ? "تعادل!" : "");
+        }
+    </script>
+</body>
+</html>
